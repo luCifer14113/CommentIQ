@@ -16,3 +16,10 @@ You need your own YouTube Data API key.
 
 ## Limitations
 Analyses up to 100 comments. Keyword matching can be wrong.
+
+## Features
+- 13 video types, including Educational, Gaming, Music, Trailer and Comedy
+- Positive, neutral and negative analysis using an ML model
+- Sentiment chart
+- Keyword-based highlights for each video type
+- Downloadable CSV report
