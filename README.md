@@ -1,25 +1,19 @@
-# CommentIQ
-Analyses YouTube comments for different types of videos.
+﻿# CommentIQ
+Understand what viewers are saying in YouTube comments.
 
 ## Features
-- Choose a video type: Educational, Gaming, Story or Other
-- Positive, neutral and negative comment counts (ML model)
-- Keyword-based lists of doubts, questions and requests
+- 13 video types with keyword highlights
+- Positive, neutral, negative and question detection (ML model + rules)
+- Video details, top words, popular moments, search and CSV download
+- Animated interface with dark mode
 
-## Built with
-Python, Streamlit, Hugging Face Transformers, YouTube Data API
-
-## Run it
+## Run it (Windows PowerShell)
     pip install -r requirements.txt
-    streamlit run app.py
-You need your own YouTube Data API key.
+    $env:YT_API_KEY = "your YouTube Data API key"
+    py -m uvicorn api:app
+
+Open http://127.0.0.1:8000
 
 ## Limitations
-Analyses up to 100 comments. Keyword matching can be wrong.
-
-## Features
-- 13 video types, including Educational, Gaming, Music, Trailer and Comedy
-- Positive, neutral and negative analysis using an ML model
-- Sentiment chart
-- Keyword-based highlights for each video type
-- Downloadable CSV report
+Reads up to 100 top-level comments. An earlier version scored 70% on 100
+hand-labelled comments from one video, so expect mistakes.

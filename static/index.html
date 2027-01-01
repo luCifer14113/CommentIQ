@@ -1,0 +1,244 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CommentIQ</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f5ff;--card:#fff;--ink:#171a2b;--line:#dde0f5}
+body.dark{--bg:#10122a;--card:#1b1e40;--ink:#eef0ff;--line:#33376b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Source Sans 3',sans-serif}
+header{background:linear-gradient(120deg,#4338ca,#db2777,#ea580c,#4338ca);background-size:300% 300%;animation:flow 12s ease infinite;color:#fff;text-align:center;padding:48px 16px 72px}
+h1{font:800 clamp(2.4rem,8vw,4rem)/1.1 'Bricolage Grotesque',sans-serif;margin:0}
+main{max-width:860px;margin:-40px auto 40px;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;animation:up .5s both}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+button{cursor:pointer;transition:transform .15s}
+button:hover{transform:translateY(-3px) scale(1.03)}
+button.on{background:#4338ca;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+input{flex:1;min-width:200px}
+#theme{position:fixed;top:12px;right:12px;z-index:2}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stats button{border-top:6px solid;font-size:1rem}
+.stats b{display:block;font-size:2rem}
+.stats .dim{opacity:.4}
+#donut{width:170px;height:170px;border-radius:50%;margin:16px auto;-webkit-mask:radial-gradient(transparent 55%,#000 56%);mask:radial-gradient(transparent 55%,#000 56%);animation:spin 1s ease-out}
+.bubble{border-left:6px solid;overflow-wrap:anywhere}
+.loader{font-size:3rem;text-align:center;animation:bounce .7s infinite alternate}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;animation:fall 2.8s linear forwards;pointer-events:none}
+a{color:inherit;font-weight:600;margin-right:14px}
+[hidden]{display:none!important}
+@keyframes flow{50%{background-position:100% 50%}}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+@keyframes spin{from{transform:rotate(-180deg) scale(.3)}}
+@keyframes bounce{to{transform:translateY(-18px)}}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.confetti{display:none}}
+</style>
+<button id="theme">Dark mode</button>
+<header><h1>CommentIQ</h1><p>What is your audience really saying?</p></header>
+<main>
+<form class="card" id="form">
+  <div class="row" id="types"></div>
+  <div class="row"><input id="link" placeholder="Paste a YouTube link" required><button class="on" id="go">Analyse</button></div>
+</form>
+<div id="status" role="status"></div>
+<section id="result" hidden>
+  <div class="card"><div class="stats" id="mood"></div><div id="donut"></div><p id="summary"></p></div>
+  <div class="card" id="extras"></div>
+  <div class="card">
+    <div class="row" id="topics"></div>
+    <div class="row"><input id="search" placeholder="Search comments"><button id="lucky">Surprise me</button><button id="save">Download CSV</button></div>
+    <p id="count"></p>
+  </div>
+  <div id="list"></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const moods = {positive:["#16a34a",0x1F60A], neutral:["#64748b",0x1F610], negative:["#dc2626",0x1F620], question:["#6366f1",0x1F914]};
+const skip = new Set("this that with have from your just what when will about they there been more very also like the and for you are was not but sir hai hain nahi kya bhai mein aur bhi toh tha".split(" "));
+let kind = "", data, mood = "", topic = "", vid = "";
+function make(parent, tag, text = "", cls = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = cls;
+  parent.appendChild(el);
+  return el;
+}
+const count = s => data.rows.filter(r => r.sentiment === s).length;
+$("theme").onclick = () => {
+  $("theme").textContent = document.body.classList.toggle("dark") ? "Light mode" : "Dark mode";
+};
+fetch("/api/types").then(r => r.json()).then(types => {
+  types.forEach(name => {
+    const b = make($("types"), "button", name);
+    b.type = "button";
+    b.onclick = () => {
+      kind = name;
+      [...$("types").children].forEach(x => x.className = x === b ? "on" : "");
+    };
+  });
+  $("types").firstChild.click();
+});
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  $("go").disabled = true;
+  $("result").hidden = true;
+  $("status").textContent = "";
+  make($("status"), "div", String.fromCodePoint(0x1F50D), "loader");
+  const note = make($("status"), "p", "Fetching comments...");
+  const timer = setTimeout(() => note.textContent = "Reading the mood...", 1500);
+  try {
+    const link = $("link").value;
+    const res = await fetch("/api/analyse?" + new URLSearchParams({link, kind}));
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.detail);
+    if (!body.rows.length) throw new Error("No comments found.");
+    data = body; mood = ""; topic = ""; $("search").value = "";
+    vid = (link.match(/(?:v=|youtu\.be\/|shorts\/|live\/)([\w-]{11})/) || [])[1];
+    $("status").textContent = "";
+    $("result").hidden = false;
+    stats(); extras(); tabs(); list();
+    if (count("positive") / data.rows.length > .5) party();
+  } catch (err) {
+    $("status").textContent = "Could not analyse. " + err.message;
+  }
+  clearTimeout(timer);
+  $("go").disabled = false;
+};
+function stats() {
+  $("mood").textContent = "";
+  let start = 0;
+  const slices = [];
+  for (const [name, [color, face]] of Object.entries(moods)) {
+    const n = count(name), end = start + n / data.rows.length * 100;
+    slices.push(color + " " + start + "% " + end + "%");
+    start = end;
+    const b = make($("mood"), "button", String.fromCodePoint(face) + " " + name);
+    b.style.borderTopColor = color;
+    const big = make(b, "b", "0");
+    let i = 0;
+    const tick = setInterval(() => {
+      i = Math.min(n, i + Math.ceil(n / 25));
+      big.textContent = i;
+      if (i >= n) clearInterval(tick);
+    }, 30);
+    b.onclick = () => {
+      mood = mood === name ? "" : name;
+      [...$("mood").children].forEach(x => x.className = mood && x !== b ? "dim" : "");
+      list();
+    };
+  }
+  $("donut").style.background = "conic-gradient(" + slices.join() + ")";
+  $("summary").textContent = Math.round(count("positive") / data.rows.length * 100) + "% positive, " + count("question") + " questions to answer. Click a card to filter.";
+}
+function extras() {
+  const box = $("extras"), words = {}, times = {};
+  box.textContent = "";
+  data.rows.forEach(r => {
+    new Set(r.comment.toLowerCase().replace(/http\S+/g, "").match(/[\p{L}\p{M}]{3,}/gu) || [])
+      .forEach(w => { if (!skip.has(w)) words[w] = (words[w] || 0) + 1; });
+    new Set(r.comment.match(/\b(\d{1,2}:)?\d{1,2}:\d{2}\b/g) || [])
+      .forEach(t => times[t] = (times[t] || 0) + 1);
+  });
+  const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
+  make(box, "h3", "Top words");
+  const cloud = make(box, "div", "", "row");
+  const best = top(words, 12);
+  best.forEach(([w, n]) => {
+    const b = make(cloud, "button", w);
+    b.style.fontSize = 0.9 + n / best[0][1] * 0.8 + "rem";
+    b.onclick = () => { $("search").value = w; list(); };
+  });
+  if (Object.keys(times).length) {
+    make(box, "h3", "Popular moments");
+    top(times, 6).forEach(([t, n]) => {
+      const a = make(box, "a", t + " (" + n + ")");
+      a.href = "https://youtu.be/" + vid + "?t=" + t.split(":").reduce((s, x) => s * 60 + +x, 0);
+      a.target = "_blank";
+    });
+  }
+}
+function tabs() {
+  $("topics").textContent = "";
+  ["", ...Object.keys(data.groups)].forEach(name => {
+    const b = make($("topics"), "button", name ? name + " (" + data.groups[name].length + ")" : "All", name === topic ? "on" : "");
+    b.onclick = () => { topic = name; tabs(); list(); };
+  });
+}
+function filtered() {
+  const q = $("search").value.toLowerCase();
+  return data.rows.filter(r => (!mood || r.sentiment === mood) &&
+    (!topic || data.groups[topic].includes(r.comment)) && r.comment.toLowerCase().includes(q));
+}
+function show(rows) {
+  $("list").textContent = "";
+  rows.forEach((r, i) => {
+    const el = make($("list"), "div", r.comment, "card bubble");
+    el.style.borderLeftColor = moods[r.sentiment][0];
+    el.style.animationDelay = Math.min(i, 12) * 60 + "ms";
+  });
+}
+function list() {
+  const rows = filtered();
+  $("count").textContent = rows.length ? rows.length + " comments" : "Nothing matches. Try another filter.";
+  show(rows);
+}
+function party() {
+  for (let i = 0; i < 80; i++) {
+    const p = make(document.body, "i", "", "confetti");
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.background = "hsl(" + Math.random() * 360 + ",90%,60%)";
+    p.style.animationDelay = Math.random() + "s";
+    setTimeout(() => p.remove(), 4500);
+  }
+}
+$("search").oninput = list;
+$("lucky").onclick = () => {
+  const rows = filtered();
+  if (!rows.length) return;
+  show([rows[Math.floor(Math.random() * rows.length)]]);
+  $("count").textContent = "Random pick. Type in search to see the list again.";
+};
+$("save").onclick = () => {
+  const cell = t => '"' + (/^[=+\-@]/.test(t) ? "'" + t : t).replace(/"/g, '""') + '"';
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeffcomment,sentiment\n" + data.rows.map(r => cell(r.comment) + "," + r.sentiment).join("\n")], {type: "text/csv"}));
+  a.download = "report.csv";
+  a.click();
+};
+</script>
+</html>
+
+<style>
+#video{display:flex;flex-wrap:wrap;gap:16px}
+#video img{width:280px;max-width:100%;border-radius:12px;align-self:start}
+#video div{flex:1;min-width:220px}
+</style>
+<script id="video-js">
+const panel = document.createElement("div");
+panel.id = "video";
+panel.className = "card";
+panel.hidden = true;
+$("status").before(panel);
+$("form").addEventListener("submit", async () => {
+  panel.hidden = true;
+  const link = $("link").value;
+  const res = await fetch("/api/video?" + new URLSearchParams({link}));
+  if (!res.ok || link !== $("link").value) return;
+  const v = await res.json();
+  panel.textContent = "";
+  make(panel, "img").src = v.thumbnail;
+  const text = make(panel, "div");
+  const num = n => n ? Number(n).toLocaleString("en-IN") : "Hidden";
+  make(text, "h2", v.title);
+  make(text, "p", v.channel + " | " + v.date + " | " + v.length);
+  make(text, "p", "Views: " + num(v.views));
+  make(text, "p", "Likes: " + num(v.likes));
+  make(text, "p", "Comments: " + num(v.comments));
+  panel.hidden = false;
+});
+</script>

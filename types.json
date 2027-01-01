@@ -1,0 +1,153 @@
+{
+  "Educational": {
+    "Doubts": [
+      "?",
+      "doubt",
+      "confus",
+      "explain",
+      "samajh"
+    ],
+    "Requests": [
+      "please",
+      "next video",
+      "notes"
+    ]
+  },
+  "Gaming": {
+    "Questions": [
+      "?"
+    ],
+    "Gameplay talk": [
+      "level",
+      "game",
+      "lag",
+      "bug",
+      "play"
+    ]
+  },
+  "Story": {
+    "Part 2 requests": [
+      "part 2",
+      "next part",
+      "continue"
+    ],
+    "Feelings": [
+      "cried",
+      "emotional",
+      "loved",
+      "ending"
+    ]
+  },
+  "Live": {
+    "Questions": [
+      "?"
+    ],
+    "Stream issues": [
+      "lag",
+      "audio",
+      "buffer",
+      "voice"
+    ]
+  },
+  "Music": {
+    "Favourite parts": [
+      "lyrics",
+      "beat",
+      "voice",
+      "line",
+      "drop"
+    ],
+    "Replay love": [
+      "repeat",
+      "loop",
+      "again",
+      "addicted"
+    ]
+  },
+  "TV Show": {
+    "Episode talk": [
+      "episode",
+      "season",
+      "scene"
+    ],
+    "Characters": [
+      "character",
+      "acting",
+      "actor"
+    ]
+  },
+  "Trailer": {
+    "Hype": [
+      "waiting",
+      "excited",
+      "blockbuster",
+      "hype"
+    ],
+    "Release questions": [
+      "release",
+      "when",
+      "date"
+    ]
+  },
+  "Reality Show": {
+    "Contestants": [
+      "contestant",
+      "winner",
+      "support",
+      "vote"
+    ],
+    "Judges and fairness": [
+      "judge",
+      "unfair",
+      "scripted",
+      "eliminat"
+    ]
+  },
+  "Comedy Concept Show": {
+    "Best moments": [
+      "moment",
+      "part",
+      ":"
+    ],
+    "Next episode requests": [
+      "next episode",
+      "guest",
+      "season"
+    ]
+  },
+  "Comedy": {
+    "Laughs": [
+      "lol",
+      "haha",
+      "funny",
+      "hilarious"
+    ],
+    "Best lines": [
+      "joke",
+      "punch",
+      "dialogue",
+      ":"
+    ]
+  },
+  "Animated": {
+    "Characters": [
+      "character",
+      "voice"
+    ],
+    "Art and animation": [
+      "animation",
+      "art",
+      "drawing",
+      "graphics"
+    ]
+  },
+  "Other": {
+    "Questions": [
+      "?"
+    ],
+    "Requests": [
+      "please",
+      "next video"
+    ]
+  }
+}
